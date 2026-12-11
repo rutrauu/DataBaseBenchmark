@@ -1,0 +1,1 @@
+"""LedgerScale FastAPI package."""

@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: ledgerscale-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # Set to your Neon PostgreSQL connection string (with ?sslmode=require)
+      - key: REDIS_URL
+        sync: false # Set to your Upstash Redis connection string (rediss://...)
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_MAX_REQUESTS
+        value: "60"
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "60"

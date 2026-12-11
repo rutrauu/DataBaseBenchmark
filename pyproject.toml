@@ -1,0 +1,38 @@
+[project]
+name = "ledgerscale"
+version = "1.0.0"
+description = "High-Throughput Financial Ledger, Payment API & PostgreSQL Optimization Benchmark Suite"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.30,<1.0",
+    "pydantic>=2.8,<3.0",
+    "pydantic-settings>=2.4,<3.0",
+    "psycopg[binary,pool]>=3.2,<4.0",
+    "redis>=5.0,<6.0",
+    "PyJWT>=2.9,<3.0",
+    "argon2-cffi>=23.1,<24.0",
+    "httpx>=0.27,<1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3,<9.0",
+    "ruff>=0.6,<1.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "integration: marks tests that require live PostgreSQL and Redis instances",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]

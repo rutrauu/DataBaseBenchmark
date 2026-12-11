@@ -1,0 +1,107 @@
+name: Benchmark 1M Rows
+
+on:
+  workflow_dispatch:
+    inputs:
+      entries:
+        description: "Number of ledger_entries to seed via COPY"
+        required: false
+        default: "1000000"
+        type: string
+      commit_results:
+        description: "Commit updated results.json, BENCHMARKS.md, and README.md back to branch"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ledgerscale
+          POSTGRES_PASSWORD: ledgerscale
+          POSTGRES_DB: ledgerscale
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run database migrations
+        env:
+          DATABASE_URL: postgresql://ledgerscale:ledgerscale@localhost:5432/ledgerscale
+        run: python -m scripts.migrate
+
+      - name: Seed synthetic dataset via PostgreSQL COPY
+        env:
+          DATABASE_URL: postgresql://ledgerscale:ledgerscale@localhost:5432/ledgerscale
+        run: python -m scripts.seed_1m --entries "${{ inputs.entries }}" --reset
+
+      - name: Run EXPLAIN (ANALYZE, BUFFERS) benchmark suite
+        env:
+          DATABASE_URL: postgresql://ledgerscale:ledgerscale@localhost:5432/ledgerscale
+          REDIS_URL: redis://localhost:6379/0
+        run: python -m scripts.run_benchmarks
+
+      - name: Run isolation level lab
+        env:
+          DATABASE_URL: postgresql://ledgerscale:ledgerscale@localhost:5432/ledgerscale
+        run: python -m benchmarks.isolation_lab
+
+      - name: Publish benchmark report to job summary
+        run: cat docs/BENCHMARKS.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload benchmark artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ledgerscale-1m-benchmarks
+          path: |
+            benchmarks/results.json
+            docs/BENCHMARKS.md
+
+      - name: Commit measured benchmark results to branch
+        if: ${{ inputs.commit_results }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add benchmarks/results.json docs/BENCHMARKS.md README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "docs(benchmarks): update 1M-row EXPLAIN ANALYZE results [skip ci]"
+            git push
+          else
+            echo "No benchmark changes to commit."
+          fi
