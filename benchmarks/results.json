@@ -1,0 +1,180 @@
+{
+  "generated_at_utc": "2026-12-11T01:29:41.591736+00:00",
+  "dataset": {
+    "ledger_entries": 1000000,
+    "transactions": 500000,
+    "accounts": 5000,
+    "hot_account_entries": 12967,
+    "deep_offset": 5000
+  },
+  "storage_stats": {
+    "ledger_entries_unoptimized_total": "150 MB",
+    "ledger_entries_partitioned_total": "305 MB",
+    "partial_high_value_index_total": null,
+    "composite_btree_index_total": null
+  },
+  "benchmarks": [
+    {
+      "id": "Q1",
+      "name": "Deep Account Statement Pagination",
+      "technique": "OFFSET on heap vs Keyset Cursor + Composite B-Tree (account_id, created_at DESC, id DESC)",
+      "before": {
+        "execution_time_ms": 35.373,
+        "planning_time_ms": 0.053,
+        "shared_hit_blocks": 418,
+        "shared_read_blocks": 14184,
+        "node_types": [
+          "Limit",
+          "Gather Merge",
+          "Sort",
+          "Seq Scan"
+        ],
+        "actual_rows": 20,
+        "explain_text": "Limit  (cost=21595.80..21598.13 rows=20 width=70) (actual time=30.887..33.440 rows=20 loops=1)\n  Buffers: shared hit=514 read=14088 written=96\n  ->  Gather Merge  (cost=21012.43..22263.41 rows=10722 width=70) (actual time=30.084..33.299 rows=5020 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=514 read=14088 written=96\n        ->  Sort  (cost=20012.40..20025.80 rows=5361 width=70) (actual time=27.466..27.598 rows=2055 loops=3)\n              Sort Key: created_at DESC, id DESC\n              Sort Method: quicksort  Memory: 1004kB\n              Buffers: shared hit=514 read=14088 written=96\n              Worker 0:  Sort Method: quicksort  Memory: 560kB\n              Worker 1:  Sort Method: quicksort  Memory: 543kB\n              ->  Parallel Seq Scan on ledger_entries_unoptimized  (cost=0.00..19680.33 rows=5361 width=70) (actual time=0.041..25.498 rows=4322 loops=3)\n                    Filter: (account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid)\n                    Rows Removed by Filter: 329011\n                    Buffers: shared hit=384 read=14088 written=96\nPlanning Time: 0.049 ms\nExecution Time: 33.563 ms"
+      },
+      "after": {
+        "execution_time_ms": 0.556,
+        "planning_time_ms": 1.3,
+        "shared_hit_blocks": 89,
+        "shared_read_blocks": 0,
+        "node_types": [
+          "Limit",
+          "Merge Append",
+          "Index Scan"
+        ],
+        "actual_rows": 20,
+        "explain_text": "Limit  (cost=7.22..65.36 rows=20 width=70) (actual time=0.256..0.268 rows=20 loops=1)\n  Buffers: shared hit=89\n  ->  Merge Append  (cost=7.22..23240.16 rows=7991 width=70) (actual time=0.256..0.266 rows=20 loops=1)\n        Sort Key: ledger_entries.created_at DESC, ledger_entries.id DESC\n        Buffers: shared hit=89\n        ->  Index Scan using ledger_entries_2026_01_account_id_created_at_id_idx on ledger_entries_2026_01 ledger_entries_1  (cost=0.42..3158.78 rows=1118 width=70) (actual time=0.015..0.015 rows=1 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=4\n        ->  Index Scan using ledger_entries_2026_02_account_id_created_at_id_idx on ledger_entries_2026_02 ledger_entries_2  (cost=0.42..2832.46 rows=1004 width=70) (actual time=0.014..0.014 rows=1 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=4\n        ->  Index Scan using ledger_entries_2026_03_account_id_created_at_id_idx on ledger_entries_2026_03 ledger_entries_3  (cost=0.42..3130.64 rows=1111 width=70) (actual time=0.012..0.012 rows=1 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=4\n        ->  Index Scan using ledger_entries_2026_04_account_id_created_at_id_idx on ledger_entries_2026_04 ledger_entries_4  (cost=0.42..3041.91 rows=1080 width=70) (actual time=0.013..0.013 rows=1 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=4\n        ->  Index Scan using ledger_entries_2026_05_account_id_created_at_id_idx on ledger_entries_2026_05 ledger_entries_5  (cost=0.42..2920.50 rows=1006 width=70) (actual time=0.012..0.012 rows=1 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=4\n        ->  Index Scan using ledger_entries_2026_06_account_id_created_at_id_idx on ledger_entries_2026_06 ledger_entries_6  (cost=0.42..3037.79 rows=1075 width=70) (actual time=0.010..0.010 rows=1 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=4\n        ->  Index Scan using ledger_entries_2026_07_account_id_created_at_id_idx on ledger_entries_2026_07 ledger_entries_7  (cost=0.42..3146.64 rows=1113 width=70) (actual time=0.012..0.012 rows=1 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=4\n        ->  Index Scan using ledger_entries_2026_08_account_id_created_at_id_idx on ledger_entries_2026_08 ledger_entries_8  (cost=0.42..1605.73 rows=467 width=70) (actual time=0.010..0.016 rows=20 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=23\n        ->  Index Scan using ledger_entries_2026_09_account_id_created_at_id_idx on ledger_entries_2026_09 ledger_entries_9  (cost=0.42..8.44 rows=1 width=70) (actual time=0.009..0.009 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2026_10_account_id_created_at_id_idx on ledger_entries_2026_10 ledger_entries_10  (cost=0.42..8.44 rows=1 width=70) (actual time=0.008..0.008 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2026_11_account_id_created_at_id_idx on ledger_entries_2026_11 ledger_entries_11  (cost=0.42..8.44 rows=1 width=70) (actual time=0.008..0.008 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2026_12_account_id_created_at_id_idx on ledger_entries_2026_12 ledger_entries_12  (cost=0.42..8.44 rows=1 width=70) (actual time=0.010..0.010 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2027_01_account_id_created_at_id_idx on ledger_entries_2027_01 ledger_entries_13  (cost=0.12..8.14 rows=1 width=96) (actual time=0.010..0.010 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=2\n        ->  Index Scan using ledger_entries_2027_02_account_id_created_at_id_idx on ledger_entries_2027_02 ledger_entries_14  (cost=0.12..8.14 rows=1 width=96) (actual time=0.007..0.007 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=2\n        ->  Index Scan using ledger_entries_2027_03_account_id_created_at_id_idx on ledger_entries_2027_03 ledger_entries_15  (cost=0.12..8.14 rows=1 width=96) (actual time=0.008..0.008 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=2\n        ->  Index Scan using ledger_entries_2027_04_account_id_created_at_id_idx on ledger_entries_2027_04 ledger_entries_16  (cost=0.12..8.14 rows=1 width=96) (actual time=0.007..0.008 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=2\n        ->  Index Scan using ledger_entries_2027_05_account_id_created_at_id_idx on ledger_entries_2027_05 ledger_entries_17  (cost=0.12..8.14 rows=1 width=96) (actual time=0.009..0.009 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=2\n        ->  Index Scan using ledger_entries_2027_06_account_id_created_at_id_idx on ledger_entries_2027_06 ledger_entries_18  (cost=0.12..8.14 rows=1 width=96) (actual time=0.007..0.007 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=2\n        ->  Index Scan using ledger_entries_2027_07_account_id_created_at_id_idx on ledger_entries_2027_07 ledger_entries_19  (cost=0.12..8.14 rows=1 width=96) (actual time=0.007..0.007 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=2\n        ->  Index Scan using ledger_entries_2027_08_account_id_created_at_id_idx on ledger_entries_2027_08 ledger_entries_20  (cost=0.12..8.14 rows=1 width=96) (actual time=0.007..0.008 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=2\n        ->  Index Scan using ledger_entries_2027_09_account_id_created_at_id_idx on ledger_entries_2027_09 ledger_entries_21  (cost=0.12..8.14 rows=1 width=96) (actual time=0.008..0.008 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=2\n        ->  Index Scan using ledger_entries_2027_10_account_id_created_at_id_idx on ledger_entries_2027_10 ledger_entries_22  (cost=0.12..8.14 rows=1 width=96) (actual time=0.009..0.009 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=2\n        ->  Index Scan using ledger_entries_2027_11_account_id_created_at_id_idx on ledger_entries_2027_11 ledger_entries_23  (cost=0.12..8.14 rows=1 width=96) (actual time=0.010..0.010 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=2\n        ->  Index Scan using ledger_entries_2027_12_account_id_created_at_id_idx on ledger_entries_2027_12 ledger_entries_24  (cost=0.12..8.14 rows=1 width=96) (actual time=0.024..0.024 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=2\n        ->  Index Scan using ledger_entries_default_account_id_created_at_id_idx on ledger_entries_default ledger_entries_25  (cost=0.12..8.14 rows=1 width=96) (actual time=0.007..0.007 rows=0 loops=1)\n              Index Cond: ((account_id = '9d162582-9f01-420e-94e7-9d58b1b65ac8'::uuid) AND (ROW(created_at, id) < ROW('2026-08-14 03:12:16+00'::timestamp with time zone, 'f2ceb65c-55a5-47ab-a31c-f7d10176fedf'::uuid)))\n              Buffers: shared hit=2\nPlanning:\n  Buffers: shared hit=140\nPlanning Time: 1.264 ms\nExecution Time: 0.560 ms"
+      },
+      "speedup_x": 63.6
+    },
+    {
+      "id": "Q2",
+      "name": "Monthly Category Volume Rollup",
+      "technique": "Full Seq Scan vs Monthly RANGE Partition Pruning + Covering Index (Index Only Scan)",
+      "before": {
+        "execution_time_ms": 45.574,
+        "planning_time_ms": 0.097,
+        "shared_hit_blocks": 784,
+        "shared_read_blocks": 13704,
+        "node_types": [
+          "Aggregate",
+          "Gather Merge",
+          "Sort",
+          "Seq Scan"
+        ],
+        "actual_rows": 12,
+        "explain_text": "Finalize GroupAggregate  (cost=22151.19..22154.44 rows=12 width=55) (actual time=43.429..45.699 rows=12 loops=1)\n  Group Key: category, entry_type\n  Buffers: shared hit=880 read=13608 written=96\n  ->  Gather Merge  (cost=22151.19..22153.99 rows=24 width=55) (actual time=43.419..45.672 rows=36 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=880 read=13608 written=96\n        ->  Sort  (cost=21151.17..21151.20 rows=12 width=55) (actual time=40.405..40.406 rows=12 loops=3)\n              Sort Key: category, entry_type\n              Sort Method: quicksort  Memory: 25kB\n              Buffers: shared hit=880 read=13608 written=96\n              Worker 0:  Sort Method: quicksort  Memory: 25kB\n              Worker 1:  Sort Method: quicksort  Memory: 25kB\n              ->  Partial HashAggregate  (cost=21150.80..21150.95 rows=12 width=55) (actual time=40.358..40.361 rows=12 loops=3)\n                    Group Key: category, entry_type\n                    Batches: 1  Memory Usage: 24kB\n                    Buffers: shared hit=864 read=13608 written=96\n                    Worker 0:  Batches: 1  Memory Usage: 24kB\n                    Worker 1:  Batches: 1  Memory Usage: 24kB\n                    ->  Parallel Seq Scan on ledger_entries_unoptimized  (cost=0.00..20722.00 rows=34304 width=23) (actual time=0.035..33.739 rows=27566 loops=3)\n                          Filter: ((created_at >= '2026-06-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-07-01 00:00:00+00'::timestamp with time zone))\n                          Rows Removed by Filter: 305767\n                          Buffers: shared hit=864 read=13608 written=96\nPlanning:\n  Buffers: shared hit=3\nPlanning Time: 0.088 ms\nExecution Time: 45.761 ms"
+      },
+      "after": {
+        "execution_time_ms": 20.769,
+        "planning_time_ms": 0.199,
+        "shared_hit_blocks": 1200,
+        "shared_read_blocks": 0,
+        "node_types": [
+          "Aggregate",
+          "Seq Scan"
+        ],
+        "actual_rows": 12,
+        "explain_text": "HashAggregate  (cost=3474.20..3474.35 rows=12 width=55) (actual time=20.450..20.453 rows=12 loops=1)\n  Group Key: ledger_entries.category, ledger_entries.entry_type\n  Batches: 1  Memory Usage: 24kB\n  Buffers: shared hit=1200\n  ->  Seq Scan on ledger_entries_2026_06 ledger_entries  (cost=0.00..2440.47 rows=82698 width=23) (actual time=0.003..6.644 rows=82698 loops=1)\n        Filter: ((created_at >= '2026-06-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-07-01 00:00:00+00'::timestamp with time zone))\n        Buffers: shared hit=1200\nPlanning:\n  Buffers: shared hit=11\nPlanning Time: 0.186 ms\nExecution Time: 20.471 ms"
+      },
+      "speedup_x": 2.2
+    },
+    {
+      "id": "Q3",
+      "name": "High-Value Fraud Detection (>= $10,000)",
+      "technique": "Full Seq Scan vs Partial Index (WHERE ABS(amount_cents) >= 1000000)",
+      "before": {
+        "execution_time_ms": 35.62,
+        "planning_time_ms": 0.049,
+        "shared_hit_blocks": 1362,
+        "shared_read_blocks": 13224,
+        "node_types": [
+          "Limit",
+          "Gather Merge",
+          "Sort",
+          "Seq Scan"
+        ],
+        "actual_rows": 50,
+        "explain_text": "Limit  (cost=26335.82..26341.65 rows=50 width=64) (actual time=33.832..36.972 rows=50 loops=1)\n  Buffers: shared hit=1458 read=13128\n  ->  Gather Merge  (cost=26335.82..58745.51 rows=277778 width=64) (actual time=33.830..36.967 rows=50 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=1458 read=13128\n        ->  Sort  (cost=25335.79..25683.02 rows=138889 width=64) (actual time=31.394..31.396 rows=38 loops=3)\n              Sort Key: created_at DESC\n              Sort Method: top-N heapsort  Memory: 36kB\n              Buffers: shared hit=1458 read=13128\n              Worker 0:  Sort Method: top-N heapsort  Memory: 37kB\n              Worker 1:  Sort Method: top-N heapsort  Memory: 35kB\n              ->  Parallel Seq Scan on ledger_entries_unoptimized  (cost=0.00..20722.00 rows=138889 width=64) (actual time=0.040..30.570 rows=3273 loops=3)\n                    Filter: (abs(amount_cents) >= 1000000)\n                    Rows Removed by Filter: 330060\n                    Buffers: shared hit=1344 read=13128\nPlanning Time: 0.047 ms\nExecution Time: 37.008 ms"
+      },
+      "after": {
+        "execution_time_ms": 0.521,
+        "planning_time_ms": 0.659,
+        "shared_hit_blocks": 73,
+        "shared_read_blocks": 0,
+        "node_types": [
+          "Limit",
+          "Merge Append",
+          "Index Scan"
+        ],
+        "actual_rows": 50,
+        "explain_text": "Limit  (cost=5.51..16.24 rows=50 width=64) (actual time=0.233..0.251 rows=50 loops=1)\n  Buffers: shared hit=73\n  ->  Merge Append  (cost=5.51..71601.88 rows=333345 width=64) (actual time=0.233..0.248 rows=50 loops=1)\n        Sort Key: ledger_entries.created_at DESC\n        Buffers: shared hit=73\n        ->  Index Scan using ledger_entries_2026_01_created_at_amount_cents_idx on ledger_entries_2026_01 ledger_entries_1  (cost=0.28..5309.15 rows=28458 width=64) (actual time=0.011..0.011 rows=1 loops=1)\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2026_02_created_at_amount_cents_idx on ledger_entries_2026_02 ledger_entries_2  (cost=0.28..4767.44 rows=25539 width=64) (actual time=0.010..0.010 rows=1 loops=1)\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2026_03_created_at_amount_cents_idx on ledger_entries_2026_03 ledger_entries_3  (cost=0.28..5243.05 rows=28269 width=64) (actual time=0.009..0.009 rows=1 loops=1)\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2026_04_created_at_amount_cents_idx on ledger_entries_2026_04 ledger_entries_4  (cost=0.28..5105.27 rows=27274 width=64) (actual time=0.009..0.009 rows=1 loops=1)\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2026_05_created_at_amount_cents_idx on ledger_entries_2026_05 ledger_entries_5  (cost=0.28..5243.60 rows=28335 width=64) (actual time=0.009..0.009 rows=1 loops=1)\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2026_06_created_at_amount_cents_idx on ledger_entries_2026_06 ledger_entries_6  (cost=0.28..5107.84 rows=27566 width=64) (actual time=0.009..0.009 rows=1 loops=1)\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2026_07_created_at_amount_cents_idx on ledger_entries_2026_07 ledger_entries_7  (cost=0.28..5308.04 rows=28390 width=64) (actual time=0.009..0.009 rows=1 loops=1)\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2026_08_created_at_amount_cents_idx on ledger_entries_2026_08 ledger_entries_8  (cost=0.28..5308.81 rows=28429 width=64) (actual time=0.031..0.031 rows=1 loops=1)\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2026_09_created_at_amount_cents_idx on ledger_entries_2026_09 ledger_entries_9  (cost=0.28..5104.70 rows=27293 width=64) (actual time=0.011..0.011 rows=1 loops=1)\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2026_10_created_at_amount_cents_idx on ledger_entries_2026_10 ledger_entries_10  (cost=0.28..5242.99 rows=28256 width=64) (actual time=0.009..0.009 rows=1 loops=1)\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2026_11_created_at_amount_cents_idx on ledger_entries_2026_11 ledger_entries_11  (cost=0.28..5106.01 rows=27381 width=64) (actual time=0.008..0.008 rows=1 loops=1)\n              Buffers: shared hit=3\n        ->  Index Scan using ledger_entries_2026_12_created_at_amount_cents_idx on ledger_entries_2026_12 ledger_entries_12  (cost=0.28..5241.83 rows=28142 width=64) (actual time=0.009..0.019 rows=50 loops=1)\n              Buffers: shared hit=27\n        ->  Index Scan using ledger_entries_2027_01_created_at_amount_cents_idx on ledger_entries_2027_01 ledger_entries_13  (cost=0.12..8.14 rows=1 width=64) (actual time=0.007..0.007 rows=0 loops=1)\n              Buffers: shared hit=1\n        ->  Index Scan using ledger_entries_2027_02_created_at_amount_cents_idx on ledger_entries_2027_02 ledger_entries_14  (cost=0.12..8.14 rows=1 width=64) (actual time=0.007..0.007 rows=0 loops=1)\n              Buffers: shared hit=1\n        ->  Index Scan using ledger_entries_2027_03_created_at_amount_cents_idx on ledger_entries_2027_03 ledger_entries_15  (cost=0.12..8.14 rows=1 width=64) (actual time=0.008..0.008 rows=0 loops=1)\n              Buffers: shared hit=1\n        ->  Index Scan using ledger_entries_2027_04_created_at_amount_cents_idx on ledger_entries_2027_04 ledger_entries_16  (cost=0.12..8.14 rows=1 width=64) (actual time=0.007..0.007 rows=0 loops=1)\n              Buffers: shared hit=1\n        ->  Index Scan using ledger_entries_2027_05_created_at_amount_cents_idx on ledger_entries_2027_05 ledger_entries_17  (cost=0.12..8.14 rows=1 width=64) (actual time=0.007..0.007 rows=0 loops=1)\n              Buffers: shared hit=1\n        ->  Index Scan using ledger_entries_2027_06_created_at_amount_cents_idx on ledger_entries_2027_06 ledger_entries_18  (cost=0.12..8.14 rows=1 width=64) (actual time=0.010..0.010 rows=0 loops=1)\n              Buffers: shared hit=1\n        ->  Index Scan using ledger_entries_2027_07_created_at_amount_cents_idx on ledger_entries_2027_07 ledger_entries_19  (cost=0.12..8.14 rows=1 width=64) (actual time=0.007..0.007 rows=0 loops=1)\n              Buffers: shared hit=1\n        ->  Index Scan using ledger_entries_2027_08_created_at_amount_cents_idx on ledger_entries_2027_08 ledger_entries_20  (cost=0.12..8.14 rows=1 width=64) (actual time=0.007..0.007 rows=0 loops=1)\n              Buffers: shared hit=1\n        ->  Index Scan using ledger_entries_2027_09_created_at_amount_cents_idx on ledger_entries_2027_09 ledger_entries_21  (cost=0.12..8.14 rows=1 width=64) (actual time=0.007..0.007 rows=0 loops=1)\n              Buffers: shared hit=1\n        ->  Index Scan using ledger_entries_2027_10_created_at_amount_cents_idx on ledger_entries_2027_10 ledger_entries_22  (cost=0.12..8.14 rows=1 width=64) (actual time=0.007..0.007 rows=0 loops=1)\n              Buffers: shared hit=1\n        ->  Index Scan using ledger_entries_2027_11_created_at_amount_cents_idx on ledger_entries_2027_11 ledger_entries_23  (cost=0.12..8.14 rows=1 width=64) (actual time=0.007..0.007 rows=0 loops=1)\n              Buffers: shared hit=1\n        ->  Index Scan using ledger_entries_2027_12_created_at_amount_cents_idx on ledger_entries_2027_12 ledger_entries_24  (cost=0.12..8.14 rows=1 width=64) (actual time=0.009..0.009 rows=0 loops=1)\n              Buffers: shared hit=1\n        ->  Index Scan using ledger_entries_default_created_at_amount_cents_idx on ledger_entries_default ledger_entries_25  (cost=0.12..8.14 rows=1 width=64) (actual time=0.007..0.007 rows=0 loops=1)\n              Buffers: shared hit=1\nPlanning:\n  Buffers: shared hit=52\nPlanning Time: 0.637 ms\nExecution Time: 0.491 ms"
+      },
+      "speedup_x": 68.4
+    },
+    {
+      "id": "Q4",
+      "name": "JSONB Risk Metadata Search",
+      "technique": "Full Seq Scan vs GIN Index (jsonb_path_ops)",
+      "before": {
+        "execution_time_ms": 5.062,
+        "planning_time_ms": 0.026,
+        "shared_hit_blocks": 10,
+        "shared_read_blocks": 697,
+        "node_types": [
+          "Limit",
+          "Seq Scan"
+        ],
+        "actual_rows": 100,
+        "explain_text": "Limit  (cost=0.00..874.63 rows=100 width=41) (actual time=0.009..6.808 rows=100 loops=1)\n  Buffers: shared hit=3 read=575 written=25\n  ->  Seq Scan on transactions_unoptimized  (cost=0.00..17930.00 rows=2050 width=41) (actual time=0.009..6.796 rows=100 loops=1)\n        Filter: (metadata @> '{\"region\": \"latam\", \"risk_flag\": \"high\"}'::jsonb)\n        Rows Removed by Filter: 24747\n        Buffers: shared hit=3 read=575 written=25\nPlanning Time: 0.029 ms\nExecution Time: 6.822 ms"
+      },
+      "after": {
+        "execution_time_ms": 3.303,
+        "planning_time_ms": 0.042,
+        "shared_hit_blocks": 136,
+        "shared_read_blocks": 0,
+        "node_types": [
+          "Limit",
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan"
+        ],
+        "actual_rows": 100,
+        "explain_text": "Limit  (cost=210.90..487.39 rows=100 width=41) (actual time=2.363..2.419 rows=100 loops=1)\n  Buffers: shared hit=136\n  ->  Bitmap Heap Scan on transactions  (cost=210.90..4543.58 rows=1567 width=41) (actual time=2.362..2.413 rows=100 loops=1)\n        Recheck Cond: (metadata @> '{\"region\": \"latam\", \"risk_flag\": \"high\"}'::jsonb)\n        Heap Blocks: exact=92\n        Buffers: shared hit=136\n        ->  Bitmap Index Scan on idx_transactions_metadata_gin  (cost=0.00..210.50 rows=1567 width=0) (actual time=2.217..2.217 rows=1869 loops=1)\n              Index Cond: (metadata @> '{\"region\": \"latam\", \"risk_flag\": \"high\"}'::jsonb)\n              Buffers: shared hit=44\nPlanning:\n  Buffers: shared hit=1\nPlanning Time: 0.037 ms\nExecution Time: 2.479 ms"
+      },
+      "speedup_x": 1.5
+    },
+    {
+      "id": "Q5",
+      "name": "Monthly Analytics (Raw vs MatView vs Redis)",
+      "technique": "Raw 1M Scan vs Materialized View vs Redis Cache-Aside",
+      "before": {
+        "execution_time_ms": 48.034,
+        "planning_time_ms": 0.102,
+        "shared_hit_blocks": 1744,
+        "shared_read_blocks": 12744,
+        "node_types": [
+          "Aggregate",
+          "Gather Merge",
+          "Sort",
+          "Seq Scan"
+        ],
+        "actual_rows": 12,
+        "explain_text": "Finalize GroupAggregate  (cost=22151.19..22154.44 rows=12 width=55) (actual time=43.139..46.171 rows=12 loops=1)\n  Group Key: category, entry_type\n  Buffers: shared hit=1840 read=12648 written=81\n  ->  Gather Merge  (cost=22151.19..22153.99 rows=24 width=55) (actual time=43.116..46.137 rows=36 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=1840 read=12648 written=81\n        ->  Sort  (cost=21151.17..21151.20 rows=12 width=55) (actual time=39.886..39.887 rows=12 loops=3)\n              Sort Key: category, entry_type\n              Sort Method: quicksort  Memory: 25kB\n              Buffers: shared hit=1840 read=12648 written=81\n              Worker 0:  Sort Method: quicksort  Memory: 25kB\n              Worker 1:  Sort Method: quicksort  Memory: 25kB\n              ->  Partial HashAggregate  (cost=21150.80..21150.95 rows=12 width=55) (actual time=39.830..39.833 rows=12 loops=3)\n                    Group Key: category, entry_type\n                    Batches: 1  Memory Usage: 24kB\n                    Buffers: shared hit=1824 read=12648 written=81\n                    Worker 0:  Batches: 1  Memory Usage: 24kB\n                    Worker 1:  Batches: 1  Memory Usage: 24kB\n                    ->  Parallel Seq Scan on ledger_entries_unoptimized  (cost=0.00..20722.00 rows=34304 width=23) (actual time=0.029..33.354 rows=27566 loops=3)\n                          Filter: ((created_at >= '2026-06-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-07-01 00:00:00+00'::timestamp with time zone))\n                          Rows Removed by Filter: 305767\n                          Buffers: shared hit=1824 read=12648 written=81\nPlanning:\n  Buffers: shared hit=3\nPlanning Time: 0.095 ms\nExecution Time: 46.235 ms"
+      },
+      "after": {
+        "execution_time_ms": 0.017,
+        "planning_time_ms": 0.029,
+        "shared_hit_blocks": 2,
+        "shared_read_blocks": 0,
+        "node_types": [
+          "Seq Scan"
+        ],
+        "actual_rows": 12,
+        "explain_text": "Seq Scan on mv_monthly_category_summary  (cost=0.00..3.80 rows=12 width=40) (actual time=0.005..0.008 rows=12 loops=1)\n  Filter: (month_utc = '2026-06-01 00:00:00'::timestamp without time zone)\n  Rows Removed by Filter: 132\n  Buffers: shared hit=2\nPlanning Time: 0.026 ms\nExecution Time: 0.012 ms"
+      },
+      "redis_cache_ms": 0.139,
+      "speedup_x": 2825.5,
+      "redis_speedup_x": 345.6
+    }
+  ]
+}

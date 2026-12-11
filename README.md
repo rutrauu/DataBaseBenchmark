@@ -59,7 +59,19 @@ See [docs/ADR-001-relational-vs-nosql.md](docs/ADR-001-relational-vs-nosql.md) f
 ## 1M-Row Benchmark Results (`EXPLAIN (ANALYZE, BUFFERS)`)
 
 <!-- BENCHMARKS_START -->
-> **Pending Live Benchmark Capture**: Run the **Benchmark 1M Rows** workflow in GitHub Actions (or run `python -m scripts.seed_1m --entries 1000000 --reset` and `python -m scripts.run_benchmarks` locally with Docker) to populate `benchmarks/results.json`, `docs/BENCHMARKS.md`, and this table with measured PostgreSQL 16 timings.
+Measured on `1,000,000` ledger entries (`500,000` transactions, `5,000` accounts) using PostgreSQL 16 `EXPLAIN (ANALYZE, BUFFERS)`:
+
+| Query | Scenario | Before (ms) | After (ms) | Speedup | Before Scan | After Scan |
+| :--- | :--- | ---: | ---: | ---: | :--- | :--- |
+| **Q1** | Deep Account Statement Pagination | 35.373 | 0.556 | **63.6x** | `Limit, Gather Merge, Sort, Seq Scan` | `Limit, Merge Append, Index Scan` |
+| **Q2** | Monthly Category Volume Rollup | 45.574 | 20.769 | **2.2x** | `Aggregate, Gather Merge, Sort, Seq Scan` | `Aggregate, Seq Scan` |
+| **Q3** | High-Value Fraud Detection (>= $10,000) | 35.620 | 0.521 | **68.4x** | `Limit, Gather Merge, Sort, Seq Scan` | `Limit, Merge Append, Index Scan` |
+| **Q4** | JSONB Risk Metadata Search | 5.062 | 3.303 | **1.5x** | `Limit, Seq Scan` | `Limit, Bitmap Heap Scan, Bitmap Index Scan` |
+| **Q5** | Monthly Analytics (Raw vs MatView vs Redis) (Redis: 0.139 ms) | 48.034 | 0.017 | **2825.5x** | `Aggregate, Gather Merge, Sort, Seq Scan` | `Seq Scan` |
+
+- **Partial High-Value Index (`>= $10,000`)**: `None` vs Composite B-Tree: `None`
+- **Unoptimized Heap vs Partitioned Total**: `150 MB` vs `305 MB`
+- Full plans & buffer telemetry: [docs/BENCHMARKS.md](docs/BENCHMARKS.md)
 <!-- BENCHMARKS_END -->
 
 ---
